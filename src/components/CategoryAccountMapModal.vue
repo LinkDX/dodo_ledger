@@ -14,6 +14,7 @@ import {
   ChevronLeft
 } from 'lucide-vue-next'
 import AccountDropdown from './AccountDropdown.vue'
+import UserAvatar from './UserAvatar.vue'
 
 const props = defineProps<{
   show: boolean
@@ -151,7 +152,7 @@ const getCatEmojiByName = (catName: string) => {
           <div class="header-title-box">
             <h2 class="modal-title"><Target :size="20" class="icon-inline" /> 分類預設帳戶綁定</h2>
             <span class="user-pill-badge">
-              {{ currentProfile?.avatar }} {{ currentProfile?.name }} 的專屬記憶
+              <UserAvatar :avatar="currentProfile?.avatar" /> {{ currentProfile?.name }} 的專屬記憶
             </span>
           </div>
           <button class="btn-jelly btn-close-header" @click="emit('close')" type="button">

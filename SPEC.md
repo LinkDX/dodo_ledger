@@ -17,7 +17,7 @@
 
 ## 1.4 多使用者身分與資料隔離機制
 第一版為提供無縫的「免登入多帳號體驗」：
-1. **身分建立**：使用者可建立多個本地 Profile（包含自訂名字與逗逗貓頭像）。系統會為每個 Profile 產生唯一的 `userId` (例如 `user_local_1716700000000`)。
+1. **身分建立**：使用者可建立多個本地 Profile（包含自訂名字，並可挑選多元手繪插畫與分類 Emoji 頭像）。系統會為每個 Profile 產生唯一的 `userId` (例如 `user_local_1716700000000`)。
 2. **切換身分**：首頁提供可愛的頭像切換器，使用者可隨時切換或登出，返回身分選擇牆。
 3. **資料庫分流**：
    - 本地模式：資料在 LocalStorage 中以 `dodo_ledger_{userId}_accounts` 和 `dodo_ledger_{userId}_transactions` 等格式隔離儲存。
@@ -46,7 +46,7 @@ ledgers/
 | :--- | :--- | :--- |
 | `id` | string | 使用者唯一識別碼 |
 | `name` | string | 使用者顯示名稱 |
-| `avatar` | string | 逗逗貓可愛頭像編號或 CSS 漸層色 |
+| `avatar` | string | 使用者頭像：支援一般 Emoji 字元或手繪 SVG 識別碼（`svg:<id>`，如 `svg:puff`、`svg:shark`、`svg:ball`） |
 | `createdAt` | number | 建立時間戳記 |
 | `settings` | object | 使用者全域配置（貨幣、主題、月預算） |
 

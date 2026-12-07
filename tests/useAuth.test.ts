@@ -106,6 +106,12 @@ describe('👤 useAuth - 使用者身分管理與設定測試', () => {
 
     await auth.updateProfileAvatar('🦁')
     expect(auth.currentProfile.value?.avatar).toBe('🦁')
+
+    await auth.updateProfileAvatar('svg:puff')
+    expect(auth.currentProfile.value?.avatar).toBe('svg:puff')
+
+    const sharkUser = await auth.createProfile('小鯊魚', '🦈')
+    expect(sharkUser.avatar).toBe('🦈')
   })
 
   it('6. 刪除身分 (deleteProfile) 同步清除相關緩存', async () => {

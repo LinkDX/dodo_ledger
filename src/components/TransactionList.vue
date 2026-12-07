@@ -15,6 +15,7 @@ import {
 } from 'lucide-vue-next'
 import MonthYearPicker from './MonthYearPicker.vue'
 import TransactionEditModal from './TransactionEditModal.vue'
+import UserAvatar from './UserAvatar.vue'
 import { getTodayLocalDateString, getYesterdayLocalDateString } from '../utils/date'
 
 const props = defineProps<{
@@ -687,7 +688,7 @@ onUnmounted(() => {
                 style="font-size: 8px; font-weight: 800; color: var(--color-text-dark); background-color: var(--color-bg-warm); border: 1.2px solid var(--color-border); border-radius: 6px; padding: 1.5px 2px; white-space: nowrap; max-width: 100%; width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; text-align: center; display: block;"
                 :title="tx.createdBy"
               >
-                {{ tx.createdByAvatar }}{{ tx.createdBy }}
+                <UserAvatar :avatar="tx.createdByAvatar" />{{ tx.createdBy }}
               </span>
             </div>
             <div class="tx-info">
@@ -802,7 +803,7 @@ onUnmounted(() => {
                     style="font-size: 8px; font-weight: 800; color: var(--color-text-dark); background-color: var(--color-bg-warm); border: 1.2px solid var(--color-border); border-radius: 6px; padding: 1.5px 2px; white-space: nowrap; max-width: 100%; width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; text-align: center; display: block;"
                     :title="tx.createdBy"
                   >
-                    {{ tx.createdByAvatar }}{{ tx.createdBy }}
+                    <UserAvatar :avatar="tx.createdByAvatar" />{{ tx.createdBy }}
                   </span>
                 </div>
                 <div class="tx-info">
@@ -952,7 +953,7 @@ onUnmounted(() => {
                       style="font-size: 8px; font-weight: 800; color: var(--color-text-dark); background-color: var(--color-bg-warm); border: 1.2px solid var(--color-border); border-radius: 6px; padding: 1.5px 2px; white-space: nowrap; max-width: 100%; width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; text-align: center; display: block;"
                       :title="tx.createdBy"
                     >
-                      {{ tx.createdByAvatar }}{{ tx.createdBy }}
+                      <UserAvatar :avatar="tx.createdByAvatar" />{{ tx.createdBy }}
                     </span>
                   </div>
                   <div class="tx-info">

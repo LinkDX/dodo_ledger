@@ -115,7 +115,16 @@ async function main() {
         operatorColor = colors.bold + colors.pink;
       }
 
-      const operatorStr = `${log.operatorAvatar} ${log.operator}`.padEnd(12);
+      const SVG_AVATAR_LABELS = {
+        'svg:puff': '[奶油泡芙]',
+        'svg:choco-puff': '[巧克力泡芙]',
+        'svg:shark': '[呆萌鯊魚]',
+        'svg:ball': '[彩虹球]',
+        'svg:yarn': '[毛線球]',
+        'svg:dodo': '[逗逗貓]'
+      };
+      const displayAvatar = SVG_AVATAR_LABELS[log.operatorAvatar] || log.operatorAvatar;
+      const operatorStr = `${displayAvatar} ${log.operator}`.padEnd(12);
       const actionStr = log.action.padEnd(18);
 
       // 時間：灰色，成員：客製顏色，動作：綠色，描述：白色

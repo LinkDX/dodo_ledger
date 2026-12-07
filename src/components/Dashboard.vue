@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useAuth } from '../composables/useAuth'
 import { useLedger } from '../composables/useLedger'
 import DodoCat, { type CatMood } from './DodoCat.vue'
+import UserAvatar from './UserAvatar.vue'
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -588,7 +589,9 @@ const isAchievementUnlocked = (id: string) => {
       <div class="header-left-actions">
         <div class="user-profile-widget">
           <div class="avatar-badge btn-jelly" @click="toggleUserMenu">
-            <span class="avatar-emoji">{{ currentProfile?.avatar }}</span>
+            <span class="avatar-emoji">
+              <UserAvatar :avatar="currentProfile?.avatar" />
+            </span>
             <span class="user-name">{{ currentProfile?.name }}</span>
           </div>
           
@@ -902,7 +905,7 @@ const isAchievementUnlocked = (id: string) => {
                 style="font-size: 8px; font-weight: 800; color: var(--color-text-dark); background-color: var(--color-bg-warm); border: 1.2px solid var(--color-border); border-radius: 6px; padding: 1.5px 2px; white-space: nowrap; max-width: 100%; width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; text-align: center; display: block;"
                 :title="tx.createdBy"
               >
-                {{ tx.createdByAvatar }}{{ tx.createdBy }}
+                <UserAvatar :avatar="tx.createdByAvatar" />{{ tx.createdBy }}
               </span>
             </div>
             <div class="tx-info-block">

@@ -2,6 +2,19 @@
 
 本專案遵循 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) 規範，詳細記錄各個版本的更新明細。
 
+## [Web 2.10.0] - 2026-12-07
+
+### 🎨 擴充使用者頭像選擇，新增手繪泡芙、鯊魚、球類與多元分類 Emoji (Web 端更新)
+- **統一頭像資料與手繪 SVG 頭像模組 (`src/constants/avatars.ts`, `src/components/UserAvatar.vue`)**：
+  - 完整保留原有 24 個 Emoji 頭像，並擴充至 5 大類共 73 款頭像，涵蓋手繪奶油泡芙（`svg:puff`）、巧克力泡芙（`svg:choco-puff`）、呆萌鯊魚（`svg:shark`）、彩虹球（`svg:ball`）、毛線球（`svg:yarn`）、逗逗貓（`svg:dodo`），以及鯊魚、各式球類運動、甜點美食與自然趣味 Emoji。
+  - 建立共用 `<UserAvatar>` 元件統一渲染一般 Emoji 與扁平馬卡龍手繪 SVG 頭像（無 `<defs>` ID 衝突問題）。
+- **共用分類頭像選擇器 (`src/components/AvatarPicker.vue`)**：
+  - 整合於「建立新身分」（`UserSelection.vue`）與「設定 ➜ 更換我的頭像」（`Settings.vue`）彈窗，提供橫向分類膠囊篩選（全部／手繪／動物／球類／甜點／趣味）、可捲動馬卡龍頭像方格、薄荷綠選中勾勾徽章與底部即時名稱預覽。
+- **全站頭像統一渲染與系統日誌支援 (`Dashboard.vue`, `TransactionList.vue`, `CategoryAccountMapModal.vue`, `useAuth.ts`, `view-logs`)**：
+  - 全站成員頭像、記帳人標籤（`createdByAvatar`）與稽核日誌操作者頭像全面改用 `<UserAvatar>` 顯示；`useAuth.ts` 與 `view-logs` 同步支援將手繪 SVG 頭像格式化為可讀中文名稱。
+- **單元測試套件全面通過 (15 個測試檔 / 全數 92 項測試 100% 通過)**：
+  - 新增 `tests/avatars.test.ts` 驗證頭像選項唯一性、既有 Emoji 保留、泡芙／鯊魚／球類覆蓋與日誌格式化；同步於 `tests/useAuth.test.ts` 補充手繪與動物頭像建立／切換測試。
+
 ## [Web 2.9.1] - 2026-11-27
 
 ### 📅 修復從明細特定日期點選「記一筆」時日期被強制蓋回今天問題 (Web 端更新)

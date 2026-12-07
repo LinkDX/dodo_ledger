@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue'
 import type { UserProfile, UserSettings, Category } from '../types'
 import { getDatabaseService, addSystemLog } from '../services/db'
+import { formatAvatarForLog } from '../constants/avatars'
 
 // 預設的台灣生活化主子分類清單 (符合 SPEC 規格)
 export const DEFAULT_CATEGORIES: Category[] = [
@@ -273,7 +274,7 @@ const updateProfileAvatar = async (newAvatar: string) => {
       currentProfile.value.name,
       newAvatar,
       'update_avatar',
-      `將頭像從 ${oldAvatar} 更換為 ${newAvatar}`
+      `將頭像從 ${formatAvatarForLog(oldAvatar)} 更換為 ${formatAvatarForLog(newAvatar)}`
     )
   }
 }

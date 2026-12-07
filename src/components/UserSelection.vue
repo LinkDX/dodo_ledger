@@ -3,35 +3,29 @@ import { ref } from 'vue'
 import { useAuth } from '../composables/useAuth'
 import { useConfirm } from '../composables/useConfirm'
 import DodoCat from './DodoCat.vue'
-import { Sparkles, Plus, Check, Trash2 } from 'lucide-vue-next'
+import AvatarPicker from './AvatarPicker.vue'
+import UserAvatar from './UserAvatar.vue'
+import { Sparkles, Plus, Trash2 } from 'lucide-vue-next'
 
 const { profiles, createProfile, deleteProfile, isLoading } = useAuth()
 const { showConfirm } = useConfirm()
 
-// 可愛頭像候選清單 (以馬卡龍色貓咪背景為主)
-const avatars = [
-  { char: '🐱', color: '#FFDAC1', name: '奶油黃貓' },
-  { char: '🍑', color: '#FFB4B4', name: '蜜桃粉貓' },
-  { char: '🧊', color: '#A9C9FF', name: '冰晶藍貓' },
-  { char: '🍇', color: '#E2C6FF', name: '薰衣草紫貓' }
-]
-
 // 狀態管理
 const isCreating = ref(false)
 const newName = ref('')
-const selectedAvatarIdx = ref(0)
+const selectedAvatar = ref('🐱')
 
 const toggleCreate = () => {
   isCreating.value = !isCreating.value
   newName.value = ''
-  selectedAvatarIdx.value = 0
+  selectedAvatar.value = '🐱'
 }
 
 const handleCreate = () => {
   if (!newName.value.trim()) return
   createProfile(
     newName.value.trim(), 
-    avatars[selectedAvatarIdx.value].char
+    selectedAvatar.value || '🐱'
   )
   isCreating.value = false
   newName.value = ''
@@ -90,23 +84,8 @@ const handleDeleteProfile = async (id: string, name: string) => {
         </div>
 
         <div class="form-group">
-          <label class="label-cute">選擇陪伴貓咪</label>
-          <div class="avatar-grid">
-            <div 
-              v-for="(av, idx) in avatars" 
-              :key="idx"
-              class="avatar-selector btn-jelly"
-              :class="{ active: selectedAvatarIdx === idx }"
-              :style="{ backgroundColor: av.color }"
-              @click="selectedAvatarIdx = idx"
-            >
-              <span class="avatar-char">{{ av.char }}</span>
-              <div v-if="selectedAvatarIdx === idx" class="check-badge">
-                <Check :size="12" stroke-width="4" stroke="#FFF" />
-              </div>
-            </div>
-          </div>
-          <p class="avatar-desc">陪伴貓：{{ avatars[selectedAvatarIdx].name }} 🐾</p>
+          <label class="label-cute">選擇我的頭像</label>
+          <AvatarPicker v-model="selectedAvatar" max-height="210px" />
         </div>
 
         <div class="modal-actions">
@@ -136,7 +115,9 @@ const handleDeleteProfile = async (id: string, name: string) => {
         >
           <div class="profile-left">
             <div class="profile-avatar-circle">
-              <span class="profile-avatar-char">{{ prof.avatar }}</span>
+              <span class="profile-avatar-char">
+                <UserAvatar :avatar="prof.avatar" size="26px" />
+              </span>
             </div>
             <div class="profile-info">
               <h3 class="profile-name">{{ prof.name }}</h3>
@@ -292,6 +273,9 @@ const handleDeleteProfile = async (id: string, name: string) => {
 
 .profile-avatar-char {
   font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .profile-info {
@@ -347,7 +331,7 @@ const handleDeleteProfile = async (id: string, name: string) => {
 
 .create-card {
   width: 100%;
-  max-width: 360px;
+  max-width: 390px;
   background-color: #FFFFFF;
   margin: auto 0;
 }

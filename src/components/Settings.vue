@@ -22,6 +22,8 @@ import {
 
 // ─── 分類帳戶對應管理 ───
 import CategoryAccountMapModal from './CategoryAccountMapModal.vue'
+import AvatarPicker from './AvatarPicker.vue'
+import UserAvatar from './UserAvatar.vue'
 import { useCategoryAccountMap } from '../composables/useCategoryAccountMap'
 
 // ─── App 原生更新與覆蓋安裝 ───
@@ -323,11 +325,6 @@ const handleImmediateLock = () => {
 }
 
 // 0. 頭像選擇狀態
-const AVATAR_OPTIONS = [
-  '🐱','🐯','🐻','🐼','🐸','🦊','🐧','🐰',
-  '🐹','🦝','🦉','🐮','🐷','🦁','🐺','🐨',
-  '🍑','🧊','🍇','🌸','⭐','🌈','🎃','🍀'
-]
 const avatarSaved = ref(false)
 const showAvatarModal = ref(false)
 
@@ -373,7 +370,9 @@ const formatCurrency = (val: number) => {
       <h3 class="box-title"><UserRound class="icon-inline" /> 更換我的頭像</h3>
 
       <div class="avatar-current-row">
-        <span class="avatar-current-display">{{ currentProfile?.avatar }}</span>
+        <span class="avatar-current-display">
+          <UserAvatar :avatar="currentProfile?.avatar" size="2.2rem" />
+        </span>
         <div class="avatar-current-info">
           <span class="avatar-current-name">{{ currentProfile?.name }}</span>
           <button class="btn-jelly btn-action btn-change-avatar" @click="showAvatarModal = true" type="button">
@@ -427,7 +426,9 @@ const formatCurrency = (val: number) => {
     <div class="settings-box card-jelly">
       <div class="box-header-flex">
         <h3 class="box-title"><Target class="icon-inline" /> 分類預設帳戶綁定</h3>
-        <span class="user-setting-tag">{{ currentProfile?.avatar }} {{ currentProfile?.name }}</span>
+        <span class="user-setting-tag">
+          <UserAvatar :avatar="currentProfile?.avatar" /> {{ currentProfile?.name }}
+        </span>
       </div>
 
       <div class="cat-map-settings-card">
@@ -750,7 +751,7 @@ const formatCurrency = (val: number) => {
             <div v-for="log in logsList" :key="log.id" class="log-item-card card-jelly">
               <div class="log-item-header">
                 <div class="log-operator-info">
-                  <span class="log-avatar">{{ log.operatorAvatar }}</span>
+                  <span class="log-avatar"><UserAvatar :avatar="log.operatorAvatar" /></span>
                   <span class="log-operator-name">{{ log.operator }}</span>
                 </div>
                 <span class="log-time">{{ new Date(log.date).toLocaleString() }}</span>
@@ -852,7 +853,12 @@ const formatCurrency = (val: number) => {
     <Teleport to="#app">
       <Transition name="fade">
         <div v-if="showAvatarModal" class="modal-overlay" @click="showAvatarModal = false">
-          <div class="modal-card card-jelly pop-jelly" @click.stop>
+          <div
+            class="modal-card card-jelly pop-jelly"
+            @click.stop
+            @mousedown.stop
+            @touchstart.stop
+          >
             <div class="modal-header-row">
               <h3 class="modal-title">🐱 選擇我的可愛頭像</h3>
               <button class="btn-jelly btn-close-edit" @click="showAvatarModal = false" type="button">
@@ -860,17 +866,11 @@ const formatCurrency = (val: number) => {
               </button>
             </div>
 
-            <div class="avatar-picker-grid">
-              <button
-                v-for="emoji in AVATAR_OPTIONS"
-                :key="emoji"
-                class="avatar-option btn-jelly"
-                :class="{ 'avatar-active': currentProfile?.avatar === emoji }"
-                @click="handleSelectAvatar(emoji)"
-              >
-                {{ emoji }}
-              </button>
-            </div>
+            <AvatarPicker
+              :model-value="currentProfile?.avatar || '🐱'"
+              max-height="48vh"
+              @select="handleSelectAvatar"
+            />
             
             <div class="modal-actions">
               <button class="btn-jelly btn-cancel" @click="showAvatarModal = false" style="width: 100%" type="button">
