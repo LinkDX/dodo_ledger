@@ -54,28 +54,24 @@
   - 凡涉及樣式、UI 排版或元件視覺調整，**一律先在本地啟動預覽（`npm run dev`）檢查渲染外觀並向使用者確認，嚴禁在未經確認前直接 commit & push 造成版號頻繁遞增**。
   - 待使用者確認視覺無誤後，再統一進行版本遞增、更新日誌並推送至遠端。
 
-### 1.3 Dodo Cat SVG 規範
+### 1.3 Dodo Cat 立繪與互動規範
 - 實作位置：`src/components/DodoCat.vue`。
-- 表情切換以 `computed` 控制 SVG path / 整張 SVG。
+- 視覺資產：`public/cat/*.webp`（溫馨日系手繪繪本風透明去背立繪，含 9 種表情／動作：`happy`、`nervous`、`scared`、`crying`、`sleeping`、`tickled`、`curious`、`pouncing`、`pounce-success`，以及 `yarn-ball.webp` 毛線球），並於 `onMounted` 預載入避免切換閃爍。
 - 固定品牌色：
   - 輪廓：`#3D2B1F`
   - 貓身：`#FDF6EE`
   - 耳內 / 腮紅：`#F9C4C4`
   - 領圈：`#C3B1E1`
   - 錢包：`#A8E6CF`
-- 鼻子固定為帶描邊粉桃倒三角。
-- `nervous` 表情右耳必須用「底座 + 翻折蓋」雙 path，且不可隱藏內耳：
-  - 底座：`M 140 90 L 150 71 L 125 62 L 115 70 Z`
-  - 內耳：`M 140 85 L 147 73 L 127 65 Z`
-  - 翻折蓋：`M 150 71 L 156 80 L 125 62 Z`
-- 新增表情時維持簡潔扁平 SVG 線條，並加 `.cat-wiggle` 呼吸 / 擺尾動畫。
+- 逗貓棒專注模式 (`curious`) 疊加 `viewBox="0 0 512 512"` 的 Live2D 風格動態眼珠 SVG 疊層（精準對位眼眶並以 `clipPath` 遮罩），隨 `lookAt` 即時轉動瞳孔並支援雷射筆模式亮粉紅反光圈；搭配 3D 傾身追蹤與呼吸／摸頭果凍／飛撲動畫。
 
 ### 1.4 品牌圖示
 
 | 項目 | 路徑 / 規範 |
 |---|---|
-| 主圖示 | `public/dodo-icon.svg`：全身版、奶油黃圓角背景 |
-| Favicon | `public/favicon.svg`：32x32 精簡臉部版 |
+| 主圖示 | `public/dodo-icon.png`：1024×1024 溫馨繪本風全身滿版、奶油黃水彩紙背景 |
+| Apple Touch Icon | `public/apple-touch-icon.png`：180×180 |
+| Favicon | `public/favicon.png`：64×64 圓角精緻版 |
 | 固定調色盤 | 背景 `#FFF8EC`、貓身 `#FDF6EE`、耳內/腮紅 `#F9C4C4`、錢包 `#A8E6CF`、扣環 `#F4C842`、領圈 `#C3B1E1`、輪廓 `#3D2B1F` |
 
 - 更新圖示後執行：

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
  * Dodo Ledger - 圖示批次轉換腳本
- * 將 public/dodo-icon.svg 轉換為 Android 各尺寸 mipmap PNG 圖示
+ * 將 public/dodo-icon.png 轉換為 Android 各尺寸 mipmap PNG 圖示
  */
 
 const sharp = require('sharp');
 const fs = require('fs');
 const path = require('path');
 
-const SVG_PATH = path.join(__dirname, '../public/dodo-icon.svg');
-const svgBuffer = fs.readFileSync(SVG_PATH);
+const ICON_PATH = path.join(__dirname, '../public/dodo-icon.png');
+const iconBuffer = fs.readFileSync(ICON_PATH);
 
 // Android mipmap 各密度尺寸規格
 const ANDROID_SIZES = [
@@ -33,7 +33,7 @@ async function main() {
     const outFg = path.join(outDir, 'ic_launcher_foreground.png');
 
     // 一般方形圖示
-    await sharp(svgBuffer)
+    await sharp(iconBuffer)
       .resize(size, size)
       .png()
       .toFile(outFile);
@@ -43,7 +43,7 @@ async function main() {
     const circle = Buffer.from(
       `<svg><circle cx="${size/2}" cy="${size/2}" r="${size/2}" /></svg>`
     );
-    await sharp(svgBuffer)
+    await sharp(iconBuffer)
       .resize(size, size)
       .composite([{ input: circle, blend: 'dest-in' }])
       .png()
@@ -51,7 +51,7 @@ async function main() {
 
     // Foreground 圖示（自適應圖示用，108dp 尺寸，中心繪製）
     const fgSize = Math.round(size * 108 / 48);
-    await sharp(svgBuffer)
+    await sharp(iconBuffer)
       .resize(Math.round(size * 0.75), Math.round(size * 0.75))
       .extend({
         top: Math.round(size * 0.125),

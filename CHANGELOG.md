@@ -2,6 +2,18 @@
 
 本專案遵循 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) 規範，詳細記錄各個版本的更新明細。
 
+## [Web 2.11.0 / Android 1.3.0 / Build 18] - 2026-12-21
+
+### 🎨 全新溫馨日系手繪繪本風 App Icon、啟動畫面與首頁互動逗逗貓立繪（Web + Android 雙端更新）
+- **重製品牌 App Icon、Favicon 與 Android 啟動畫面 (`public/dodo-icon.png`, `public/favicon.png`, `public/apple-touch-icon.png`, `index.html`, `scripts/generate-icons.cjs`, `scripts/generate-splash.cjs`)**：
+  - 保留乳白逗逗貓、薰衣草領圈金鈴鐺、薄荷綠口金包與奶油黃背景等品牌特徵，重製為高解析度溫馨日系手繪繪本風滿版圖示（1024×1024 PNG）。
+  - 更新 `generate-icons.cjs` 與 `generate-splash.cjs` 改由 `public/dodo-icon.png` 產出，全面重新生成 Android 全 5 種密度 `mipmap-*`（方形／圓形／自適應前景）與全 11 種 `drawable-*/splash.png` 啟動畫面。
+- **升級首頁逗逗貓為全套繪本立繪＋Live2D 風格動態互動 (`src/components/DodoCat.vue`, `public/cat/*.webp`)**：
+  - 新增全套 9 款風格與比例一致的透明去背 WebP 立繪（`happy`、`nervous` 折耳、`scared` 驚嚇流汗、`crying` 遮眼哭哭、`sleeping` 睡覺、`tickled` 搔癢撒嬌、`curious` 專注大眼、`pouncing` 舉雙爪飛撲、`pounce-success` 星星眼抱抱）與同風格繪本毛線球（`yarn-ball.webp`），並於 `onMounted` 預載入確保切換零閃爍。
+  - 完整保留並強化所有互動體驗：待機呼吸起伏、點擊摸頭果凍 Q 彈、搔癢撒嬌微顫、飛撲蓄力跳躍與抱住慶祝，以及逗貓棒模式下的 **3D 微幅傾身追蹤＋眼珠分離疊層即時跟隨滑鼠／手指**（含雷射筆模式亮粉紅反光圈）。
+- **提醒（Android 原生更新）**：本次包含 Android App 圖示與啟動畫面原生資源更新（Android `1.3.0 / Build 18`），手機端需重新下載並安裝新版 APK 以套用新圖示與啟動畫面。
+- **建置與測試驗證**：`vue-tsc -b && vite build` 通過，Vitest 單元測試套件（15 個測試檔 / 92 項測試）100% 通過。
+
 ## [Web 2.10.0] - 2026-12-07
 
 ### 🎨 擴充使用者頭像選擇，新增手繪泡芙、鯊魚、球類與多元分類 Emoji (Web 端更新)

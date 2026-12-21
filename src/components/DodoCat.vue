@@ -1,8 +1,19 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 // 定義逗逗貓的表情類型
 export type CatMood = 'happy' | 'nervous' | 'scared' | 'crying' | 'sleeping'
+
+type CatSpriteKey =
+  | 'happy'
+  | 'nervous'
+  | 'scared'
+  | 'crying'
+  | 'sleeping'
+  | 'tickled'
+  | 'curious'
+  | 'pouncing'
+  | 'pounce-success'
 
 interface Props {
   mood?: CatMood
@@ -37,8 +48,77 @@ const handlePetClick = () => {
   isJellyActive.value = true
   setTimeout(() => {
     isJellyActive.value = false
-  }, 300)
+  }, 340)
 }
+
+const ALL_SPRITES: CatSpriteKey[] = [
+  'happy',
+  'nervous',
+  'scared',
+  'crying',
+  'sleeping',
+  'tickled',
+  'curious',
+  'pouncing',
+  'pounce-success'
+]
+
+const spriteUrl = (key: CatSpriteKey) => `${import.meta.env.BASE_URL}cat/${key}.webp`
+const yarnBallUrl = `${import.meta.env.BASE_URL}cat/yarn-ball.webp`
+
+// 預載全套繪本立繪與毛線球，確保切換表情與互動狀態瞬間零閃爍
+onMounted(() => {
+  ALL_SPRITES.forEach((key) => {
+    const img = new Image()
+    img.src = spriteUrl(key)
+  })
+  const yarnImg = new Image()
+  yarnImg.src = yarnBallUrl
+})
+
+// 根據互動優先度決定當前顯示的繪本立繪
+const currentSpriteKey = computed<CatSpriteKey>(() => {
+  if (props.isPouncing) {
+    return props.isPounceSuccess ? 'pounce-success' : 'pouncing'
+  }
+  if (props.isTickled) {
+    return 'tickled'
+  }
+  if (props.lookAt && props.mood !== 'sleeping') {
+    return 'curious'
+  }
+  return props.mood
+})
+
+const currentSpriteUrl = computed(() => spriteUrl(currentSpriteKey.value))
+
+// 是否啟用 Live2D 風格動態眼珠追蹤疊層（逗貓棒專注模式）
+const showDynamicEyes = computed(() => {
+  return Boolean(
+    props.lookAt &&
+    props.mood !== 'sleeping' &&
+    !props.isPouncing &&
+    !props.isTickled
+  )
+})
+
+// 瞳孔偏移量（精準限制在 512x512 眼眶 clipPath 範圍內）
+const pupilTransform = computed(() => {
+  if (!props.lookAt) return 'translate(0, 0)'
+  const px = Math.max(-1, Math.min(1, props.lookAt.x)) * 8.5
+  const py = Math.max(-1, Math.min(1, props.lookAt.y)) * 8.0
+  return `translate(${px.toFixed(1)}, ${py.toFixed(1)})`
+})
+
+// 貓咪本體隨逗貓棒微幅 3D 傾身追蹤樣式
+const catTransformStyle = computed(() => {
+  if (!props.lookAt || props.mood === 'sleeping' || props.isPouncing) return {}
+  const dx = Math.max(-1, Math.min(1, props.lookAt.x))
+  const dy = Math.max(-1, Math.min(1, props.lookAt.y))
+  return {
+    transform: `translate(${(dx * 7).toFixed(1)}px, ${(dy * 3.5).toFixed(1)}px) rotate(${(dx * 3.6).toFixed(1)}deg) rotateY(${(dx * 10).toFixed(1)}deg) rotateX(${(-dy * 6.5).toFixed(1)}deg)`
+  }
+})
 
 // 根據表情與互動狀態產生可愛的提示音或貓咪擬聲詞
 const catMiau = computed(() => {
@@ -62,350 +142,123 @@ const catMiau = computed(() => {
     default: return '喵～'
   }
 })
-
-// 貓頭部隨滑鼠偏轉的動態 transform 樣式
-const headTransformStyle = computed(() => {
-  if (!props.lookAt || props.mood === 'sleeping') return {}
-  const tx = props.lookAt.x * 6.5
-  const ty = props.lookAt.y * 4.5
-  const rotate = props.lookAt.x * 2.8
-  return {
-    transform: `translate(${tx}px, ${ty}px) rotate(${rotate}deg)`,
-    transformOrigin: '100px 110px'
-  }
-})
 </script>
 
 <template>
   <div class="dodo-cat-container cat-wiggle" :class="{ 'teasing-layout-active': isTeasing }">
-    <!-- 1. 逗逗貓核心 SVG 圖示 (在左邊) -->
-    <div 
-      class="cat-svg-wrapper" 
-      :class="{ 
-        'cat-jelly-active': isJellyActive, 
-        'cat-pounce-active': isPouncing 
-      }" 
+    <!-- 1. 逗逗貓繪本立繪 + 動態互動層 (在左邊) -->
+    <div
+      class="cat-svg-wrapper"
+      :class="{
+        'cat-jelly-active': isJellyActive,
+        'cat-pounce-active': isPouncing && !isPounceSuccess,
+        'cat-success-active': isPouncing && isPounceSuccess,
+        'cat-tickle-active': isTickled && !isPouncing
+      }"
       @click="handlePetClick"
     >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 200 200"
-        class="cat-svg"
-      >
-        <!-- 核心陰影 -->
-        <ellipse cx="100" cy="180" rx="60" ry="10" fill="#3D2B1F" opacity="0.1" />
+      <!-- 柔和落地陰影 -->
+      <div class="cat-ground-shadow"></div>
 
-        <!-- 貓身體 (品牌乳白，深灰褐粗邊) -->
-        <path
-          d="M 60 180 C 60 110, 140 110, 140 180 Z"
-          fill="#FDF6EE"
-          stroke="#3D2B1F"
-          stroke-width="6"
-          stroke-linejoin="round"
+      <!-- 3D 傾身追蹤與立繪疊層容器 -->
+      <div class="cat-sprite-stage" :style="catTransformStyle">
+        <img
+          :src="currentSpriteUrl"
+          alt="逗逗貓 Dodo Cat"
+          class="cat-sprite-img"
+          draggable="false"
         />
 
-        <!-- 經典手繪薄荷綠口金包錢包 (抱在身前) -->
-        <g>
-          <!-- 口金包主體 -->
-          <rect x="72" y="148" width="56" height="34" rx="7" fill="#A8E6CF" stroke="#3D2B1F" stroke-width="3" />
-          <!-- 頂部雙金扣 -->
-          <circle cx="100" cy="143" r="3.2" fill="#F4C842" stroke="#3D2B1F" stroke-width="1.5" />
-          <!-- 口金包中央皇家飾品 -->
-          <circle cx="100" cy="165" r="5" fill="#FFF8EC" stroke="#3D2B1F" stroke-width="1.5" />
-          <circle cx="100" cy="165" r="2.2" fill="#F4C842" />
-        </g>
+        <!-- Live2D 風格動態眼珠追蹤疊層（逗貓棒專注模式精準對位） -->
+        <svg
+          v-if="showDynamicEyes"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 512 512"
+          class="eye-overlay"
+          aria-hidden="true"
+        >
+          <defs>
+            <clipPath id="dodoLeftEyeClip">
+              <ellipse cx="201" cy="170" rx="21.5" ry="20.5" />
+            </clipPath>
+            <clipPath id="dodoRightEyeClip">
+              <ellipse cx="311" cy="173" rx="21.5" ry="20.5" />
+            </clipPath>
+            <radialGradient id="dodoIrisGrad" cx="50%" cy="68%" r="60%">
+              <stop offset="0%" stop-color="#8A654E" />
+              <stop offset="55%" stop-color="#513728" />
+              <stop offset="100%" stop-color="#362218" />
+            </radialGradient>
+          </defs>
 
-        <!-- 貓左右手 (在非 crying 且非 pouncing 狀態下搭抓在錢包兩側) -->
-        <g v-if="mood !== 'crying' && !isPouncing">
-          <circle cx="68" cy="165" r="9.5" fill="#FDF6EE" stroke="#3D2B1F" stroke-width="3" />
-          <circle cx="132" cy="165" r="9.5" fill="#FDF6EE" stroke="#3D2B1F" stroke-width="3" />
-        </g>
+          <!-- 溫暖眼白底 -->
+          <ellipse cx="201" cy="170" rx="22" ry="21" fill="#FFFDF9" />
+          <ellipse cx="311" cy="173" rx="22" ry="21" fill="#FFFDF9" />
 
-        <!-- 飛撲時的貓爪 (大抱抱或飛天小爪，生動療癒) -->
-        <g v-if="isPouncing">
-          <!-- 飛撲成功：大抱抱姿勢（手抓在胸前合攏抱住道具） -->
-          <template v-if="isPounceSuccess">
-            <!-- 左手抱在胸前 -->
-            <path d="M 60 160 C 70 140, 95 140, 95 155" fill="none" stroke="#3D2B1F" stroke-width="21" stroke-linecap="round" />
-            <path d="M 60 160 C 70 140, 95 140, 95 155" fill="none" stroke="#FDF6EE" stroke-width="15" stroke-linecap="round" />
-            <!-- 右手抱在胸前 -->
-            <path d="M 140 160 C 130 140, 105 140, 105 155" fill="none" stroke="#3D2B1F" stroke-width="21" stroke-linecap="round" />
-            <path d="M 140 160 C 130 140, 105 140, 105 155" fill="none" stroke="#FDF6EE" stroke-width="15" stroke-linecap="round" />
-            <!-- 合攏的小爪爪裝飾 -->
-            <circle cx="92" cy="155" r="3" fill="#F9C4C4" />
-            <circle cx="108" cy="155" r="3" fill="#F9C4C4" />
-          </template>
-          <!-- 飛撲中 / 撲空：雙手張開往上撲 -->
-          <template v-else>
-            <!-- 左手往上伸並張開爪子 -->
-            <g class="pouncing-hand-left">
-              <circle cx="75" cy="126" r="9.5" fill="#FDF6EE" stroke="#3D2B1F" stroke-width="3" />
-              <circle cx="71" cy="120" r="2" fill="#F9C4C4" />
-              <circle cx="75" cy="118" r="2.2" fill="#F9C4C4" />
-              <circle cx="79" cy="120" r="2" fill="#F9C4C4" />
-              <circle cx="75" cy="126" r="4" fill="#F9C4C4" />
+          <!-- 左眼動態瞳孔 -->
+          <g clip-path="url(#dodoLeftEyeClip)">
+            <g :transform="pupilTransform">
+              <circle cx="201" cy="168" r="15.5" fill="url(#dodoIrisGrad)" stroke="#3D2B1F" stroke-width="2" />
+              <circle
+                v-if="currentWand === 'laser'"
+                cx="201"
+                cy="168"
+                r="16.5"
+                fill="none"
+                stroke="#FF5D5D"
+                stroke-width="3"
+                opacity="0.85"
+              />
+              <circle cx="201" cy="167" r="7.5" fill="#2A1B12" opacity="0.88" />
+              <ellipse cx="195" cy="160" rx="4.5" ry="3.8" transform="rotate(-20 195 160)" fill="#FFFFFF" />
+              <circle cx="207.5" cy="174.5" r="2" fill="#FFFFFF" opacity="0.9" />
             </g>
-            <!-- 右手往上伸並張開爪子 -->
-            <g class="pouncing-hand-right">
-              <circle cx="125" cy="126" r="9.5" fill="#FDF6EE" stroke="#3D2B1F" stroke-width="3" />
-              <circle cx="121" cy="120" r="2" fill="#F9C4C4" />
-              <circle cx="125" cy="118" r="2.2" fill="#F9C4C4" />
-              <circle cx="129" cy="120" r="2" fill="#F9C4C4" />
-              <circle cx="125" cy="126" r="4" fill="#F9C4C4" />
+          </g>
+
+          <!-- 右眼動態瞳孔 -->
+          <g clip-path="url(#dodoRightEyeClip)">
+            <g :transform="pupilTransform">
+              <circle cx="311" cy="171" r="15.5" fill="url(#dodoIrisGrad)" stroke="#3D2B1F" stroke-width="2" />
+              <circle
+                v-if="currentWand === 'laser'"
+                cx="311"
+                cy="171"
+                r="16.5"
+                fill="none"
+                stroke="#FF5D5D"
+                stroke-width="3"
+                opacity="0.85"
+              />
+              <circle cx="311" cy="170" r="7.5" fill="#2A1B12" opacity="0.88" />
+              <ellipse cx="305" cy="163" rx="4.5" ry="3.8" transform="rotate(-20 305 163)" fill="#FFFFFF" />
+              <circle cx="317.5" cy="177.5" r="2" fill="#FFFFFF" opacity="0.9" />
             </g>
-          </template>
-        </g>
-
-        <!-- 貓頭部 Group：在 lookAt 存在時，產生朝向逗貓棒的偏移與歪頭 transformation -->
-        <!-- 將薰衣草領圈與鈴鐺移入此 Group 中，使其在歪頭時與大頭一同完美自然偏轉，杜絕穿幫移位 -->
-        <g :style="headTransformStyle" style="transition: transform 0.16s cubic-bezier(0.25, 0.8, 0.25, 1); transform-origin: 100px 110px;">
-          <!-- 薰衣草領圈 (戴在大頭下巴邊緣下方，呈現完美的項圈空間環繞層次) -->
-          <path
-            d="M 66 126 Q 100 170 134 126"
-            fill="none"
-            stroke="#3D2B1F"
-            stroke-width="12"
-            stroke-linecap="round"
-          />
-          <path
-            d="M 66 126 Q 100 170 134 126"
-            fill="none"
-            stroke="#C3B1E1"
-            stroke-width="6"
-            stroke-linecap="round"
-          />
-          <!-- 領圈黃金鈴鐺 (完美垂掛在下巴最下緣胸前) -->
-          <circle cx="100" cy="162" r="6.5" fill="#F4C842" stroke="#3D2B1F" stroke-width="2.5" />
-          <line x1="93.5" y1="159.5" x2="106.5" y2="159.5" stroke="#3D2B1F" stroke-width="1.8" />
-          <circle cx="100" cy="165.5" r="1.8" fill="#3D2B1F" />
-
-          <!-- 貓耳朵 -->
-          <!-- 左耳 -->
-          <path
-            d="M 60 90 L 40 45 L 85 70 Z"
-            fill="#FDF6EE"
-            stroke="#3D2B1F"
-            stroke-width="6"
-            stroke-linejoin="round"
-          />
-          <path
-            d="M 60 85 L 48 53 L 78 72 Z"
-            fill="#F9C4C4"
-          />
-
-          <!-- 右耳：nervous 立體折耳，其餘正常豎耳 -->
-          <!-- 1. nervous 狀態下：渲染超立體雙 Path 折耳 -->
-          <template v-if="mood === 'nervous'">
-            <!-- 右耳底座 (四邊形) -->
-            <path
-              d="M 140 90 L 150 71 L 125 62 L 115 70 Z"
-              fill="#FDF6EE"
-              stroke="#3D2B1F"
-              stroke-width="6"
-              stroke-linejoin="round"
-            />
-            <!-- 右耳內粉紅色腮紅 -->
-            <path
-              d="M 140 85 L 147 73 L 127 65 Z"
-              fill="#F9C4C4"
-            />
-            <!-- 右耳翻折蓋 (覆蓋於底座之上，打造完美摺半層次) -->
-            <path
-              d="M 150 71 L 156 80 L 125 62 Z"
-              fill="#FDF6EE"
-              stroke="#3D2B1F"
-              stroke-width="6"
-              stroke-linejoin="round"
-            />
-          </template>
-
-          <!-- 2. 非 nervous 狀態下：渲染正常直立三角耳 -->
-          <template v-else>
-            <path
-              d="M 140 90 L 160 45 L 115 70 Z"
-              fill="#FDF6EE"
-              stroke="#3D2B1F"
-              stroke-width="6"
-              stroke-linejoin="round"
-            />
-            <path
-              d="M 140 85 L 152 53 L 122 72 Z"
-              fill="#F9C4C4"
-            />
-          </template>
-
-          <!-- 貓頭部 -->
-          <ellipse
-            cx="100"
-            cy="110"
-            rx="52"
-            ry="44"
-            fill="#FDF6EE"
-            stroke="#3D2B1F"
-            stroke-width="6"
-          />
-
-          <!-- 貓腮紅 (軟萌粉紅) -->
-          <ellipse cx="65" cy="122" rx="8" ry="5" fill="#F9C4C4" opacity="0.6" />
-          <ellipse cx="135" cy="122" rx="8" ry="5" fill="#F9C4C4" opacity="0.6" />
-
-          <!-- ─── 表情包切換 ─── -->
-
-          <!-- 1. 飛撲中表情 (優先度極高) -->
-          <g v-if="isPouncing">
-            <!-- 飛撲：超興奮專注圓大眼，水汪汪雙重高光！ -->
-            <circle cx="75" cy="106" r="11" fill="#FFFFFF" stroke="#3D2B1F" stroke-width="4.5" />
-            <circle cx="75" cy="106" r="7.5" fill="#3D2B1F" />
-            <circle cx="72.5" cy="103.5" r="2.2" fill="#FFFFFF" />
-            <circle cx="77.2" cy="108.2" r="1.1" fill="#FFFFFF" />
-            
-            <circle cx="125" cy="106" r="11" fill="#FFFFFF" stroke="#3D2B1F" stroke-width="4.5" />
-            <circle cx="125" cy="106" r="7.5" fill="#3D2B1F" />
-            <circle cx="122.5" cy="103.5" r="2.2" fill="#FFFFFF" />
-            <circle cx="127.2" cy="108.2" r="1.1" fill="#FFFFFF" />
-            
-            <!-- 大開口貓咪開心嘴巴，露出粉紅小舌頭，極度興奮！ -->
-            <path 
-              d="M 92 118 Q 100 124 108 118 Q 100 132 92 118" 
-              fill="#F9C4C4" 
-              stroke="#3D2B1F" 
-              stroke-width="3" 
-              stroke-linejoin="round" 
-            />
           </g>
 
-          <!-- 2. 搔癢表情 (瞇眼撒嬌) -->
-          <g v-else-if="isTickled">
-            <path d="M 68 108 Q 76 114 84 108" fill="none" stroke="#3D2B1F" stroke-width="5" stroke-linecap="round" />
-            <path d="M 116 108 Q 124 114 132 108" fill="none" stroke="#3D2B1F" stroke-width="5" stroke-linecap="round" />
-            <path d="M 94 118 Q 100 123 100 118 Q 100 123 106 118" fill="none" stroke="#3D2B1F" stroke-width="4.5" stroke-linecap="round" />
-          </g>
+          <!-- 手繪感深可可上眼眶線 -->
+          <path d="M 178 172 A 23 22 0 0 1 224 170" fill="none" stroke="#3D2B1F" stroke-width="4.2" stroke-linecap="round" />
+          <path d="M 179 175 A 22 20 0 0 0 223 173" fill="none" stroke="#6E5544" stroke-width="1.8" stroke-linecap="round" opacity="0.7" />
+          <path d="M 288 175 A 23 22 0 0 1 334 173" fill="none" stroke="#3D2B1F" stroke-width="4.2" stroke-linecap="round" />
+          <path d="M 289 178 A 22 20 0 0 0 333 176" fill="none" stroke="#6E5544" stroke-width="1.8" stroke-linecap="round" opacity="0.7" />
+        </svg>
+      </div>
 
-          <!-- 3. 逗貓棒互動：專注好奇大眼睛 (當 lookAt 存在且非 sleeping 時，完美覆蓋一般表情) -->
-          <g v-else-if="lookAt && mood !== 'sleeping'">
-            <!-- 超大圓滾滾的大眼眶 (水汪汪好奇無辜大眼) -->
-            <circle cx="75" cy="106" r="11" fill="#FFFFFF" stroke="#3D2B1F" stroke-width="4.5" />
-            <circle cx="125" cy="106" r="11" fill="#FFFFFF" stroke="#3D2B1F" stroke-width="4.5" />
-            
-            <!-- 眼神偏轉計算與動漫雙高光渲染 (左眼) -->
-            <circle :cx="75 + lookAt.x * 5.0" :cy="106 + lookAt.y * 4.0" r="7" fill="#3D2B1F" />
-            <!-- 雷射筆時，眼珠內透出超夢幻的亮粉紅色發光圈 -->
-            <circle v-if="currentWand === 'laser'" :cx="75 + lookAt.x * 5.0" :cy="106 + lookAt.y * 4.0" r="7.8" fill="none" stroke="#FF5D5D" stroke-width="1.8" opacity="0.8" />
-            <circle :cx="75 + lookAt.x * 5.0 - 2.5" :cy="106 + lookAt.y * 4.0 - 2.5" r="2.2" fill="#FFFFFF" />
-            <circle :cx="75 + lookAt.x * 5.0 + 2.2" :cy="106 + lookAt.y * 4.0 + 2.2" r="1.1" fill="#FFFFFF" />
-
-            <!-- 眼神偏轉計算與動漫雙高光渲染 (右眼) -->
-            <circle :cx="125 + lookAt.x * 5.0" :cy="106 + lookAt.y * 4.0" r="7" fill="#3D2B1F" />
-            <circle v-if="currentWand === 'laser'" :cx="125 + lookAt.x * 5.0" :cy="106 + lookAt.y * 4.0" r="7.8" fill="none" stroke="#FF5D5D" stroke-width="1.8" opacity="0.8" />
-            <circle :cx="125 + lookAt.x * 5.0 - 2.5" :cy="106 + lookAt.y * 4.0 - 2.5" r="2.2" fill="#FFFFFF" />
-            <circle :cx="125 + lookAt.x * 5.0 + 2.2" :cy="106 + lookAt.y * 4.0 + 2.2" r="1.1" fill="#FFFFFF" />
-
-            <!-- 手繪微張倒三角小粉舌 W 微笑嘴 -->
-            <path 
-              d="M 94 120 C 97 122, 100 121, 100 120 C 100 121, 103 122, 106 120 C 104 126, 96 126, 94 120 Z" 
-              fill="#F9C4C4" 
-              stroke="#3D2B1F" 
-              stroke-width="3" 
-              stroke-linejoin="round" 
-            />
-          </g>
-
-          <!-- 4. 開心表情 (happy) - 無 lookAt -->
-          <g v-else-if="mood === 'happy'">
-            <!-- 瞇瞇眼 -->
-            <path d="M 70 105 Q 78 98 85 105" fill="none" stroke="#3D2B1F" stroke-width="5" stroke-linecap="round" />
-            <path d="M 115 105 Q 122 98 130 105" fill="none" stroke="#3D2B1F" stroke-width="5" stroke-linecap="round" />
-            <!-- 貓咪小嘴巴 (W 形) -->
-            <path d="M 94 118 Q 100 124 100 118 Q 100 124 106 118" fill="none" stroke="#3D2B1F" stroke-width="5" stroke-linecap="round" />
-          </g>
-
-          <!-- 5. 小緊張表情 (nervous) - 無 lookAt -->
-          <g v-else-if="mood === 'nervous'">
-            <!-- 尷尬小眼神 -->
-            <ellipse cx="78" cy="106" rx="4" ry="6" fill="#3D2B1F" />
-            <ellipse cx="122" cy="106" rx="4" ry="6" fill="#3D2B1F" />
-            <path d="M 72 96 Q 78 93 84 96" fill="none" stroke="#3D2B1F" stroke-width="3" stroke-linecap="round" />
-            <!-- 平平的嘴巴 -->
-            <line x1="94" y1="120" x2="106" y2="120" stroke="#3D2B1F" stroke-width="4.5" stroke-linecap="round" />
-          </g>
-
-          <!-- 6. 驚嚇流汗表情 (scared) - 無 lookAt -->
-          <g v-else-if="mood === 'scared'">
-            <!-- 圓滾滾的大眼 -->
-            <circle cx="76" cy="106" r="9" fill="#FFFFFF" stroke="#3D2B1F" stroke-width="4.5" />
-            <circle cx="76" cy="106" r="4" fill="#3D2B1F" />
-            <circle cx="124" cy="106" r="9" fill="#FFFFFF" stroke="#3D2B1F" stroke-width="4.5" />
-            <circle cx="124" cy="106" r="4" fill="#3D2B1F" />
-            <!-- 八字眉 -->
-            <path d="M 68 93 Q 76 97 82 92" fill="none" stroke="#3D2B1F" stroke-width="3.5" stroke-linecap="round" />
-            <path d="M 132 93 Q 124 97 118 92" fill="none" stroke="#3D2B1F" stroke-width="3.5" stroke-linecap="round" />
-            <!-- 圓嘴巴 -->
-            <circle cx="100" cy="122" r="6" fill="#F9C4C4" stroke="#3D2B1F" stroke-width="4.5" />
-            <!-- 藍色流汗滴 (動態) -->
-            <path
-              d="M 148 95 C 148 90, 154 90, 154 95 C 154 100, 148 100, 148 95"
-              fill="#A9C9FF"
-              stroke="#3D2B1F"
-              stroke-width="2.5"
-              class="sweat-drop"
-            />
-          </g>
-
-          <!-- 7. 遮眼大哭表情 (crying) -->
-          <g v-else-if="mood === 'crying'">
-            <!-- 貓爪子擋住眼睛 (品牌乳白，深灰褐粗邊) -->
-            <path d="M 60 115 Q 75 92 82 115" fill="#FDF6EE" stroke="#3D2B1F" stroke-width="5" stroke-linejoin="round" />
-            <path d="M 140 115 Q 125 92 118 115" fill="#FDF6EE" stroke="#3D2B1F" stroke-width="5" stroke-linejoin="round" />
-            <!-- 下垂的哭嘴巴 -->
-            <path d="M 94 125 Q 100 118 106 125" fill="none" stroke="#3D2B1F" stroke-width="5" stroke-linecap="round" />
-            <!-- 流淚線 -->
-            <path d="M 72 116 L 72 135" stroke="#A9C9FF" stroke-width="4" stroke-linecap="round" />
-            <path d="M 128 116 L 128 135" stroke="#A9C9FF" stroke-width="4" stroke-linecap="round" />
-          </g>
-
-          <!-- 8. 睡邊/伸懶腰 (sleeping) - 即使有 lookAt 依舊睡覺（傲嬌） -->
-          <g v-else-if="mood === 'sleeping'">
-            <!-- 安詳閉眼 -->
-            <path d="M 70 107 Q 78 112 85 107" fill="none" stroke="#3D2B1F" stroke-width="4.5" stroke-linecap="round" />
-            <path d="M 115 107 Q 122 112 130 107" fill="none" stroke="#3D2B1F" stroke-width="4.5" stroke-linecap="round" />
-            <!-- W 嘴巴 -->
-            <path d="M 95 118 Q 100 122 100 118 Q 100 122 105 118" fill="none" stroke="#3D2B1F" stroke-width="4.5" stroke-linecap="round" />
-          </g>
-
-          <!-- 貓鼻子 (粉桃色帶深灰褐細邊) - 哭臉除外 -->
-          <polygon v-if="mood !== 'crying'" points="96,112 104,112 100,116" fill="#F9C4C4" stroke="#3D2B1F" stroke-width="2" stroke-linejoin="round" />
-
-          <!-- 貓鬍鬚 -->
-          <line x1="38" y1="112" x2="22" y2="108" stroke="#3D2B1F" stroke-width="4" stroke-linecap="round" />
-          <line x1="38" y1="122" x2="24" y2="124" stroke="#3D2B1F" stroke-width="4" stroke-linecap="round" />
-          <line x1="162" y1="112" x2="178" y2="108" stroke="#3D2B1F" stroke-width="4" stroke-linecap="round" />
-          <line x1="162" y1="122" x2="176" y2="124" stroke="#3D2B1F" stroke-width="4" stroke-linecap="round" />
-
-          <!-- 額頭虎斑紋 -->
-          <path d="M 94 67 L 94 77" stroke="#3D2B1F" stroke-width="4.5" stroke-linecap="round" />
-          <path d="M 100 67 L 100 80" stroke="#3D2B1F" stroke-width="4.5" stroke-linecap="round" />
-          <path d="M 106 67 L 106 77" stroke="#3D2B1F" stroke-width="4.5" stroke-linecap="round" />
-        </g>
-      </svg>
-
-      <!-- 逗逗貓的小道具：玩毛線球 (僅在 happy 且無 lookAt 時顯示，固定在貓咪左下角) -->
+      <!-- 逗逗貓的小道具：繪本風毛線球 (僅在 happy 且無 lookAt 時顯示，固定在貓咪左下角) -->
       <Transition name="bubble-fade">
-        <div v-if="mood === 'happy' && !lookAt" class="yarn-ball-container">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" class="yarn-svg">
-            <circle cx="20" cy="20" r="14" fill="#FFB4B4" stroke="#2C1E1B" stroke-width="3" />
-            <path d="M 12 12 Q 20 22 28 28" fill="none" stroke="#2C1E1B" stroke-width="2.5" />
-            <path d="M 10 24 Q 22 18 30 10" fill="none" stroke="#2C1E1B" stroke-width="2.5" />
-            <path d="M 20 6 Q 14 20 22 34" fill="none" stroke="#2C1E1B" stroke-width="2.5" />
-            <!-- 散落的毛線頭 -->
-            <path d="M 30 30 C 35 32, 28 38, 36 38" fill="none" stroke="#2C1E1B" stroke-width="2" stroke-linecap="round" />
-          </svg>
+        <div v-if="mood === 'happy' && !lookAt && !isPouncing && !isTickled" class="yarn-ball-container">
+          <img
+            :src="yarnBallUrl"
+            alt="毛線球"
+            class="yarn-img"
+            draggable="false"
+          />
         </div>
       </Transition>
     </div>
 
     <!-- 2. 可愛手繪風對話泡泡 (Speech Bubble) (在右邊) -->
-    <div 
-      class="speech-bubble pop-jelly" 
+    <div
+      class="speech-bubble pop-jelly"
       :class="{ 'bubble-hidden': !speech }"
     >
       <p class="speech-text">{{ speech }}</p>
@@ -426,11 +279,12 @@ const headTransformStyle = computed(() => {
   height: 100%;
   padding-bottom: 24px; /* 留出底部給貓咪陰影與毛線球 */
   box-sizing: border-box;
+  perspective: 600px;
 }
 
 .cat-svg-wrapper {
-  width: 140px;
-  height: 140px;
+  width: 148px;
+  height: 148px;
   display: flex;
   justify-content: center;
   align-items: flex-end;
@@ -438,39 +292,100 @@ const headTransformStyle = computed(() => {
   z-index: 10;
   cursor: pointer;
   flex-shrink: 0; /* 防止貓咪被擠壓變形 */
+  transform-origin: center bottom;
+  animation: catBreathe 3.2s ease-in-out infinite;
   transition: transform 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .cat-svg-wrapper:hover {
-  transform: scale(1.05);
+  filter: drop-shadow(0 6px 10px rgba(61, 43, 31, 0.14));
+}
+
+@keyframes catBreathe {
+  0%, 100% { transform: scale(1, 1) rotate(0deg); }
+  50% { transform: scale(1.022, 0.978) rotate(0.6deg); }
 }
 
 .cat-jelly-active {
-  animation: catJellyPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  animation: catJellyPop 0.34s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
 }
 
 @keyframes catJellyPop {
-  0% { transform: scale(1); }
-  35% { transform: scale(0.82, 1.25); }
-  65% { transform: scale(1.18, 0.82); }
-  100% { transform: scale(1); }
+  0% { transform: scale(1, 1); }
+  30% { transform: scale(1.16, 0.84); }
+  65% { transform: scale(0.92, 1.1); }
+  100% { transform: scale(1, 1); }
 }
 
 .cat-pounce-active {
-  animation: catPounceJump 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) infinite;
+  animation: catPounceJump 1.15s cubic-bezier(0.175, 0.885, 0.32, 1.275) infinite !important;
 }
 
 @keyframes catPounceJump {
   0% { transform: scale(1) translateY(0); }
-  15% { transform: scale(0.86, 0.76) translateY(5px); } /* 蓄力 */
-  35% { transform: scale(1.2, 1.25) translateY(-24px); } /* 飛撲撲出 */
-  55% { transform: scale(1.05, 0.95) translateY(0); } /* 落地 */
+  16% { transform: scale(1.1, 0.84) translateY(5px); } /* 蓄力 */
+  38% { transform: scale(0.96, 1.12) translateY(-24px) rotate(-2deg); } /* 飛撲撲出 */
+  58% { transform: scale(1.04, 0.96) translateY(0); } /* 落地 */
   100% { transform: scale(1) translateY(0); }
 }
 
-.cat-svg {
+.cat-success-active {
+  animation: catSuccessBounce 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) infinite !important;
+}
+
+@keyframes catSuccessBounce {
+  0%, 100% { transform: scale(1) translateY(0); }
+  45% { transform: scale(1.04, 0.96) translateY(-8px); }
+}
+
+.cat-tickle-active {
+  animation: catTickleWiggle 0.45s ease-in-out infinite !important;
+}
+
+@keyframes catTickleWiggle {
+  0%, 100% { transform: rotate(-1.5deg) scale(1.02, 0.98); }
+  50% { transform: rotate(1.5deg) scale(0.99, 1.02); }
+}
+
+.cat-ground-shadow {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 12px;
+  background: radial-gradient(ellipse at center, rgba(61, 43, 31, 0.16) 0%, transparent 72%);
+  border-radius: 50%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.cat-sprite-stage {
+  position: relative;
   width: 100%;
   height: 100%;
+  z-index: 1;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.cat-sprite-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 5px rgba(61, 43, 31, 0.08));
+}
+
+.eye-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 /* 療癒毛線球擺放 (完美靠在貓咪左下角) */
@@ -478,25 +393,25 @@ const headTransformStyle = computed(() => {
   position: absolute;
   bottom: -4px;
   left: -12px;
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   z-index: 15;
   animation: ballRotate 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.yarn-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  filter: drop-shadow(0 2px 4px rgba(61, 43, 31, 0.14));
 }
 
 @keyframes ballRotate {
   0%, 100% { transform: rotate(0deg) translateY(0); }
   50% { transform: rotate(15deg) translateY(-2px); }
-}
-
-/* 藍色流汗滴動畫 */
-@keyframes sweatAnim {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(2px) scale(0.9); }
-}
-.sweat-drop {
-  animation: sweatAnim 1.5s ease-in-out infinite;
-  transform-origin: center;
 }
 
 .speech-bubble {
@@ -618,5 +533,4 @@ const headTransformStyle = computed(() => {
 .dodo-cat-container.teasing-layout-active .speech-bubble::after {
   top: 75%; /* 指向偏下方的貓咪頭部 */
 }
-
 </style>

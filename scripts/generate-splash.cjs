@@ -7,7 +7,7 @@
 const sharp = require('sharp');
 const path = require('path');
 
-const ICON_PATH = path.join(__dirname, '../public/dodo-icon.svg');
+const ICON_PATH = path.join(__dirname, '../public/dodo-icon.png');
 const RES_BASE = path.join(__dirname, '../android/app/src/main/res');
 
 // 品牌背景色（奶油黃）
