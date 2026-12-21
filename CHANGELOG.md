@@ -2,6 +2,16 @@
 
 本專案遵循 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) 規範，詳細記錄各個版本的更新明細。
 
+## [Web 2.11.1 / Android 1.3.1 / Build 19] - 2026-12-21
+
+### 📱 修復 Android 自適應圖示（Adaptive Icon）在手機桌面切到耳尖問題（Web + Android 雙端更新）
+- **恢復主圖示充裕安全邊距 (`public/dodo-icon.png`, `public/apple-touch-icon.png`, `public/favicon.png`)**：
+  - 將 `public/dodo-icon.png` 調整回未裁切滿版比例（保留四周溫馨奶油黃安全留白），避免在圓形／圓角方形／水滴形桌面遮罩下裁切逗逗貓耳尖。
+- **修正 Android Adaptive Icon 前景畫布規格 (`scripts/generate-icons.cjs`, `android/app/src/main/res/values/ic_launcher_background.xml`)**：
+  - `ic_launcher_foreground.png` 改以標準 108dp 解析度（`size * 108 / 48`）產出並縮放至 82% 置中補齊奶油黃邊距（`#FEF2D9`），確保耳尖、鬍鬚與腳底完整落在 Android 官方 66dp（61%）安全圓之內。
+  - 將 `ic_launcher_background.xml` 底色由純白 `#FFFFFF` 同步調整為與插畫邊緣一致的奶油黃 `#FEF2D9`，並重新生成 Android 全尺寸圖示與啟動畫面。
+- **提醒（Android 原生更新）**：本次修復 Android 桌面圖示裁切（Android `1.3.1 / Build 19`），手機端需重新安裝新版 APK。
+
 ## [Web 2.11.0 / Android 1.3.0 / Build 18] - 2026-12-21
 
 ### 🎨 全新溫馨日系手繪繪本風 App Icon、啟動畫面與首頁互動逗逗貓立繪（Web + Android 雙端更新）

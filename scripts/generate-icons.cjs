@@ -49,18 +49,20 @@ async function main() {
       .png()
       .toFile(outRound);
 
-    // Foreground 圖示（自適應圖示用，108dp 尺寸，中心繪製）
+    // Foreground 圖示（Android 8.0+ 自適應圖示標準 108dp 畫布，安全區為中央 66dp ≈ 61%）
     const fgSize = Math.round(size * 108 / 48);
+    const innerSize = Math.round(fgSize * 0.82);
+    const pad = Math.floor((fgSize - innerSize) / 2);
+    const padRemainder = fgSize - innerSize - pad;
     await sharp(iconBuffer)
-      .resize(Math.round(size * 0.75), Math.round(size * 0.75))
+      .resize(innerSize, innerSize, { kernel: sharp.kernel.lanczos3 })
       .extend({
-        top: Math.round(size * 0.125),
-        bottom: Math.round(size * 0.125),
-        left: Math.round(size * 0.125),
-        right: Math.round(size * 0.125),
-        background: { r: 255, g: 248, b: 236, alpha: 1 }
+        top: pad,
+        bottom: padRemainder,
+        left: pad,
+        right: padRemainder,
+        background: { r: 254, g: 242, b: 217, alpha: 1 }
       })
-      .resize(size, size)
       .png()
       .toFile(outFg);
 
